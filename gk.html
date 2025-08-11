@@ -1,0 +1,254 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>QuizBlast — Quick Tech Quiz</title>
+  <style>
+    :root{
+      --bg1: linear-gradient(180deg,#FFD700,#FFA500);
+      --card:#fff9e6;
+      --accent:#b37400;
+      --accent-2:#ffb300;
+      --muted:#3333;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg1);font-family:Inter,system-ui,Arial,sans-serif}
+    .container{width:940px;max-width:96%;background:var(--card);border-radius:14px;padding:20px 22px;box-shadow:0 10px 30px rgba(0,0,0,0.12)}
+    .top{display:flex;align-items:center;gap:18px;margin-bottom:18px}
+    .timer{min-width:110px;padding:10px 14px;border-radius:10px;background:linear-gradient(180deg,#fff3c9,#fff0b0);font-weight:700;color:var(--accent);text-align:center;box-shadow:inset 0 -2px 0 rgba(0,0,0,0.04)}
+    .progress{flex:1;display:flex;gap:8px;align-items:center}
+    .segment{flex:1;height:12px;background:rgba(0,0,0,0.06);border-radius:8px;overflow:hidden;position:relative}
+    .segment .fill{position:absolute;left:0;top:0;bottom:0;width:0%;background:linear-gradient(90deg,var(--accent-2),#ffdb6a);border-radius:8px;transition:width .45s ease}
+    .card{padding:22px;border-radius:12px;background:white;box-shadow:0 8px 30px rgba(0,0,0,0.06);}
+    .meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+    .qno{font-weight:700;color:var(--accent)}
+    .question{font-size:20px;font-weight:600;margin:10px 0 18px;color:#222}
+    .answers{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .answer{padding:12px;border-radius:10px;background:linear-gradient(180deg,#fff,#fff7dc);border:1px solid rgba(0,0,0,0.04);cursor:pointer;transition:transform .12s ease,box-shadow .12s}
+    .answer:hover{transform:translateY(-4px);box-shadow:0 8px 18px rgba(0,0,0,0.06)}
+    .answer.disabled{pointer-events:none;opacity:.7}
+    .answer.correct{background:linear-gradient(90deg,#b9f6c7,#7ee6a1);border-color:#49b86a}
+    .answer.wrong{background:linear-gradient(90deg,#ffd6d6,#ffb3b3);border-color:#ff6b6b}
+    .controls{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+    .btn{background:var(--accent-2);color:#000;padding:10px 18px;border-radius:10px;border:none;font-weight:700;cursor:pointer}
+    .btn.ghost{background:transparent;border:1px solid rgba(0,0,0,0.06)}
+    .result{padding:18px;text-align:center}
+    .hide{display:none}
+    @media (max-width:640px){.answers{grid-template-columns:1fr}.container{padding:14px}}
+      .back-btn {
+        display: block;
+        margin: 25px auto 0;
+        padding: 12px 25px;
+        background-color: #FFB800;
+        border: none;
+        border-radius: 25px;
+        font-size: 16px;
+        cursor: pointer;
+        color: white;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        transition: background-color 0.3s ease, transform 0.2s ease;
+    }
+    .back-btn:hover {
+        background-color: #e0a000;
+        transform: translateY(-2px);
+    }
+    @keyframes fadeIn {
+        from {opacity: 0; transform: translateY(-20px);}
+        to {opacity: 1; transform: translateY(0);}
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="app">
+    <div class="top">
+      <div class="timer" id="timer">15s</div>
+      <div class="progress" id="progress"></div>
+    </div>
+    <div class="card" id="quizCard">
+      <div class="meta"><div id="playerWelcome">Player</div><div class="qno" id="qno">Q 1 / 10</div></div>
+      <div class="question" id="question">Question text</div>
+      <div class="answers" id="answers"></div>
+      <div class="controls">
+        <button class="btn ghost" id="skipBtn">Skip</button>
+        <div><button class="btn" id="nextBtn" disabled>Next</button></div>
+      </div>
+    </div>
+    <div class="card hide" id="resultCard">
+      <div class="result">
+        <h2 id="finalTitle">Congrats!</h2>
+        <p id="finalScore">You scored 0 / 10</p>
+        <button class="btn" id="retryBtn">Play Again</button>
+         <button class="back-btn" onclick="goBack()">⬅ Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// === All 25 Tech Questions ===
+const allQuestions = [
+  {q:'Which state is known as the "Land of Five Rivers"?', options:['Punjab','Haryana','Rajasthan','Uttar Pradesh'], a:0},
+  {q:'The famous Sun Temple of Konark is located in which state?', options:['West Bengal','Telangana','Odisha','Gujarat'], a:2},
+  {q:'The classical dance form Kathakali originates from which state?', options:['Kerala','Karnataka','Tamil Nadu','Andhra Pradesh'], a:0},
+  {q:'Gir National Park, home to Asiatic lions, is in which state?', options:['Gujarat','Madhya Pradesh','Rajasthan','Maharashtra'], a:0},
+  {q:'Kaziranga National Park (one-horned rhino) is in which state?', options:['Assam','Nagaland','Meghalaya','Tripura'], a:0},
+  {q:'Dal Lake, famous for houseboats and shikaras, is located in which region?', options:['Himachal Pradesh','Jammu & Kashmir','Uttarakhand','Punjab'], a:1},
+  {q:'Which state is famous for Alphonso (Hapus) mangoes?', options:['Maharashtra','West Bengal','Tamil Nadu','Karnataka'], a:0},
+  {q:'The Charminar monument is located in which state?', options:['Maharashtra','Telangana','Karnataka','Andhra Pradesh'], a:1},
+  {q:'Which Indian state is often called the "Spice Garden of India"?', options:['Kerala','Punjab','Gujarat','Haryana'], a:0},
+  {q:'Bihu is the main festival of which state?', options:['Assam','Manipur','Sikkim','Arunachal Pradesh'], a:0},
+  {q:'The Meenakshi Amman Temple is situated in which state?', options:['Tamil Nadu','Kerala','Karnataka','Andhra Pradesh'], a:0},
+  {q:'The Blue City of Jodhpur is in which state?', options:['Rajasthan','Gujarat','Punjab','Haryana'], a:0},
+  {q:'Bodh Gaya, a major Buddhist pilgrimage site, is located in which state?', options:['Bihar','Uttar Pradesh','Jharkhand','Chhattisgarh'], a:0},
+  {q:'Ras Leela dance form is traditionally associated with which state?', options:['Uttar Pradesh','Manipur','Odisha','Gujarat'], a:1},
+  {q:'Valley of Flowers National Park is in which state?', options:['Uttarakhand','Himachal Pradesh','Sikkim','Uttar Pradesh'], a:0},
+  {q:"India's only floating post office is located in which region?", options:['Kerala','Jammu & Kashmir','West Bengal','Assam'], a:1},
+  {q:'Which Indian state is nicknamed the "Land of the Rising Sun"?', options:['Arunachal Pradesh','Nagaland','Manipur','Mizoram'], a:0},
+  {q:'Sandakphu (highest point of West Bengal) lies on the border with which state?', options:['Sikkim','Nepal','Bhutan','Assam'], a:0},
+  {q:'Muga silk, a unique silk variety, is primarily produced in which state?', options:['Assam','Bihar','Tripura','West Bengal'], a:0},
+  {q:'Ajanta and Ellora Caves are located in which state?', options:['Maharashtra','Karnataka','Madhya Pradesh','Gujarat'], a:0},
+  {q:'Which Indian state is famous as a major "tea garden" region (Assam tea)?', options:['Assam','Kerala','Tamil Nadu','Karnataka'], a:0},
+  {q:'The Rann of Kutch is located in which state?', options:['Gujarat','Rajasthan','Madhya Pradesh','Maharashtra'], a:0},
+  {q:'The Shikara ride on Dal Lake is famous in which region?', options:['Jammu & Kashmir','Himachal Pradesh','Uttarakhand','Punjab'], a:0},
+  {q:'Which state celebrates the prominent Hornbill Festival?', options:['Nagaland','Manipur','Arunachal Pradesh','Mizoram'], a:0},
+  {q:'Ghoomar is a traditional folk dance of which state?', options:['Rajasthan','Gujarat','Madhya Pradesh','Uttar Pradesh'], a:0}
+];
+
+let selectedQuestions = [];
+let index = 0;
+let score = 0;
+let timerVal = 15;
+let timerInterval = null;
+
+// Elements
+const timerEl = document.getElementById('timer');
+const progressEl = document.getElementById('progress');
+const qnoEl = document.getElementById('qno');
+const questionEl = document.getElementById('question');
+const answersEl = document.getElementById('answers');
+const nextBtn = document.getElementById('nextBtn');
+const skipBtn = document.getElementById('skipBtn');
+const resultCard = document.getElementById('resultCard');
+const quizCard = document.getElementById('quizCard');
+const finalScoreEl = document.getElementById('finalScore');
+const finalTitle = document.getElementById('finalTitle');
+const retryBtn = document.getElementById('retryBtn');
+const playerWelcome = document.getElementById('playerWelcome');
+
+function pickRandomQuestions() {
+  const shuffled = [...allQuestions].sort(() => Math.random() - 0.5);
+  return shuffled.slice(0, 10);
+}
+
+function start(){
+  selectedQuestions = pickRandomQuestions();
+  playerWelcome.textContent = localStorage.getItem('playerName') || 'Guest';
+  index=0; score=0;
+  progressEl.innerHTML='';
+  for(let i=0;i<10;i++){
+    const seg = document.createElement('div'); seg.className='segment'; seg.innerHTML='<div class="fill"></div>'; progressEl.appendChild(seg);
+  }
+  showQuestion();
+}
+
+function showQuestion(){
+  nextBtn.disabled = true; answersEl.innerHTML='';
+  const q = selectedQuestions[index];
+  qnoEl.textContent = `Q ${index+1} / ${selectedQuestions.length}`;
+  questionEl.textContent = q.q;
+
+  q.options.forEach((opt,i)=>{
+    const b = document.createElement('div'); b.className='answer'; b.textContent = opt; b.dataset.idx = i;
+    b.addEventListener('click', onSelect);
+    answersEl.appendChild(b);
+  });
+
+  resetTimer();
+  startTimer();
+}
+
+function onSelect(e){
+  const chosen = Number(e.currentTarget.dataset.idx);
+  const correct = selectedQuestions[index].a;
+  Array.from(answersEl.children).forEach(ch=>{ ch.classList.add('disabled'); ch.removeEventListener('click', onSelect); });
+  if(chosen===correct){ e.currentTarget.classList.add('correct'); score++; }
+  else {
+    e.currentTarget.classList.add('wrong');
+    const correctEl = Array.from(answersEl.children).find(el=>Number(el.dataset.idx)===correct);
+    if(correctEl) correctEl.classList.add('correct');
+  }
+  stopTimer();
+  markSegmentFilled();
+  nextBtn.disabled = false;
+}
+
+function startTimer(){
+  timerVal = 15;
+  timerEl.textContent = timerVal + 's';
+  timerInterval = setInterval(()=>{
+    timerVal--; timerEl.textContent = timerVal + 's';
+    if(timerVal<=0){ stopTimer(); autoResolve(); }
+  },1000);
+}
+function resetTimer(){ stopTimer(); timerVal = 15; timerEl.textContent = timerVal + 's'; }
+function stopTimer(){ if(timerInterval) { clearInterval(timerInterval); timerInterval=null } }
+
+function autoResolve(){
+  const correct = selectedQuestions[index].a;
+  Array.from(answersEl.children).forEach(ch=>{ ch.classList.add('disabled'); if(Number(ch.dataset.idx)===correct) ch.classList.add('correct'); });
+  markSegmentFilled();
+  nextBtn.disabled = false;
+}
+
+function markSegmentFilled(){
+  const seg = progressEl.children[index];
+  if(seg){ const fill = seg.querySelector('.fill'); fill.style.width = '100%'; }
+}
+
+nextBtn.addEventListener('click', ()=>{
+  index++;
+  if(index>=selectedQuestions.length){ showResult(); }
+  else{ showQuestion(); }
+});
+
+skipBtn.addEventListener('click', ()=>{
+  stopTimer(); markSegmentFilled();
+  Array.from(answersEl.children).forEach(ch=>{ ch.classList.add('disabled'); });
+  const correct = selectedQuestions[index].a; 
+  const correctEl = Array.from(answersEl.children).find(el=>Number(el.dataset.idx)===correct);
+  if(correctEl) correctEl.classList.add('correct');
+  nextBtn.disabled = false;
+});
+
+function showResult(){
+  quizCard.classList.add('hide'); 
+  resultCard.classList.remove('hide');
+
+  const marksPerQuestion = 10;
+  const totalScore = score * marksPerQuestion;
+  const totalMarks = selectedQuestions.length * marksPerQuestion;
+
+  finalScoreEl.textContent = `You scored ${totalScore} / ${totalMarks}`;
+  const pct = Math.round((totalScore / totalMarks) * 100);
+  finalTitle.textContent = pct >= 70 ? 'Great Job!' : 'Good Try!';
+
+  const name = localStorage.getItem('playerName') || 'Guest';
+  const leaderboard = JSON.parse(localStorage.getItem('leaderboard')) || [];
+  leaderboard.push({ name: name, score: totalScore });
+  localStorage.setItem('leaderboard', JSON.stringify(leaderboard));
+}
+
+
+retryBtn.addEventListener('click', ()=>{
+  resultCard.classList.add('hide'); quizCard.classList.remove('hide');
+  start();
+});
+
+start();
+ function goBack() {
+        window.location.href = "category.html";
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Welcome to the QuizQuest</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="welcome" id="mainMenu">
+    <h1>Welcome to the QuizQuest</h1>
+    <button onclick="showNameInput()">New Game</button>
+   <button onclick="openLeaderboard()">Leaderboard</button>
+    <button onclick="exitGame()">Exit</button>
+  </div>
+  <div class="welcome hidden" id="nameMenu">
+    <h1>Enter Your Name</h1>
+    <input type="text" id="playerName" placeholder="Your Name" />
+    <button onclick="continueGame()">Continue</button>
+    <button onclick="goBack()">Back</button>
+    </div>
+<script src="as.js"></script>
+</body>
+</html>
